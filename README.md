@@ -17,6 +17,8 @@ curl http://127.0.0.1:3000/api/summary
 
 ## Como executar
 
+Use Node.js 22, a mesma versão da CI. O projeto não tem dependências npm para instalar. A entrada da API é [src/server.js](src/server.js).
+
 ```bash
 npm start
 ```
@@ -27,7 +29,7 @@ npm start
 npm test
 ```
 
-O GitHub Actions executa os testes automaticamente em pushes e pull requests.
+Os testes em [tests/](tests/) exercitam a API HTTP com dados fictícios: saúde, filtros, consulta por ID, paginação e resumo. O GitHub Actions roda a mesma suíte em pushes e pull requests.
 
 ## Segurança e limitações
 
