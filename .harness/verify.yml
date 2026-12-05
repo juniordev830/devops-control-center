@@ -1,0 +1,40 @@
+pipeline:
+  name: Verificar DevOps Control Center
+  identifier: verificar_devops_control_center
+  orgIdentifier: SUBSTITUA_ORG
+  projectIdentifier: SUBSTITUA_PROJETO
+  properties:
+    ci:
+      codebase:
+        connectorRef: SUBSTITUA_CONECTOR_GITHUB
+        repoName: devops-control-center
+        build: <+input>
+  stages:
+    - stage:
+        name: Validar API
+        identifier: validar_api
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  name: Sintaxe e testes HTTP
+                  identifier: verificar
+                  type: Run
+                  spec:
+                    shell: Bash
+                    command: |
+                      set -euo pipefail
+                      node --version
+                      if [ "$(node -p 'process.versions.node.split(".")[0]')" != 22 ]; then
+                        echo "Este projeto exige Node.js 22. Ajuste a versão do runner."
+                        exit 1
+                      fi
+                      npm run verify

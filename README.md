@@ -55,3 +55,17 @@ O [guia de validação](docs/GUIA_DE_VALIDACAO.md) descreve o estado do código,
 ## Código e roteiro de estudo
 
 Quais partes do contrato deveriam ficar estáveis ao trocar a amostra por uma fonte real? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+## Verificação em CI
+
+`npm run verify` checa a sintaxe da entrada e executa a suíte HTTP. É o
+comando usado pelo GitHub Actions e pelo [modelo de Harness CI](.harness/verify.yml).
+
+O modelo é opcional e não configura gatilho nem deploy. Para usar em um projeto
+Harness existente, substitua `SUBSTITUA_ORG`, `SUBSTITUA_PROJETO` e
+`SUBSTITUA_CONECTOR_GITHUB` pelos identificadores de um conector autorizado,
+confirme que o conector aponta para a conta dona do repositório e selecione
+Node.js 22 na infraestrutura do runner. Importe o YAML e rode manualmente em
+uma branch de teste. Nenhuma execução na conta Harness foi verificada aqui.
+Veja a [especificação](docs/specs/001-verificacao-ci.md) e a
+[documentação oficial de CI](https://developer.harness.io/docs/continuous-integration/use-ci/prep-ci-pipeline-components/).
