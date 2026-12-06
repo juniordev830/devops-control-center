@@ -7,10 +7,11 @@ A API usa uma amostra congelada de execuções. O processo iniciado pelo arquivo
 | `GET /health` | Retorna o estado básico do servidor. |
 | `GET /api/pipelines` | Filtra por status e por parte do nome do repositório. Aceita limit de 1 a 100 e offset de 0 a 100.000. |
 | `GET /api/pipelines/{id}` | Consulta um identificador inteiro positivo. A resposta é 404 quando o registro está ausente. |
-| `GET /api/summary` | Conta execuções por estado. Calcula a taxa de sucesso entre as finalizadas e usa null quando ainda não há execuções concluídas. |
+| `GET /api/summary` | Conta execuções por estado. Calcula a taxa de sucesso entre as finalizadas e usa null quando não há execuções concluídas. Aceita o mesmo filtro `repository` da lista; não pagina nem filtra por status. |
 
 ```bash
 curl 'http://127.0.0.1:3000/api/pipelines?status=success&limit=5'
+curl 'http://127.0.0.1:3000/api/summary?repository=sample-web'
 ```
 
 Os filtros e identificadores inválidos produzem 400. Métodos diferentes de GET produzem 405.

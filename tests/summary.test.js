@@ -35,3 +35,30 @@ test('returns a null success rate when no runs are complete', async () => {
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('summarizes all matching repositories independently of pagination and status', async () => {
+  const server = createApp([
+    { repository: 'app/WEB-alpha', status: 'success' },
+    { repository: 'app/web-beta', status: 'failure' },
+    { repository: 'app/web-beta', status: 'running' },
+    { repository: 'app/api', status: 'success' },
+  ]).listen(0, '127.0.0.1');
+  try {
+    await new Promise(resolve => server.once('listening', resolve));
+    const base = `http://127.0.0.1:${server.address().port}/api/summary`;
+    const filtered = await fetch(`${base}?repository=%20WeB%20&limit=1&status=success`);
+    assert.equal(filtered.status, 200);
+    assert.deepEqual(await filtered.json(), {
+      demo: true, total: 3, counts: { success: 1, failure: 1, running: 1 }, successRate: 50,
+    });
+    const missing = await fetch(`${base}?repository=other`);
+    assert.deepEqual(await missing.json(), {
+      demo: true, total: 0, counts: { success: 0, failure: 0, running: 0 }, successRate: null,
+    });
+    const invalid = await fetch(`${base}?repository=${'x'.repeat(101)}`);
+    assert.equal(invalid.status, 400);
+    assert.deepEqual(await invalid.json(), { error: 'repository filter too long' });
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});

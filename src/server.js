@@ -27,9 +27,14 @@ export function createApp(pipelines = samplePipelines) {
       }
       res.end(JSON.stringify({ demo: true, pipeline })); return;
     }
-    if (url.pathname === '/api/pipelines') {
+    const isList = url.pathname === '/api/pipelines';
+    const isSummary = url.pathname === '/api/summary';
+    const repository = isList || isSummary
+      ? (url.searchParams.get('repository') ?? '').trim().toLowerCase()
+      : '';
+    const matchesRepository = item => !repository || item.repository.toLowerCase().includes(repository);
+    if (isList) {
       const status = url.searchParams.get('status');
-      const repository = (url.searchParams.get('repository') ?? '').trim().toLowerCase();
       if (status && !['success', 'failure', 'running'].includes(status)) {
         res.writeHead(400); res.end(JSON.stringify({ error: 'invalid status' })); return;
       }
@@ -46,7 +51,7 @@ export function createApp(pipelines = samplePipelines) {
       }
       const entries = pipelines.filter(item =>
         (!status || item.status === status) &&
-        (!repository || item.repository.toLowerCase().includes(repository))
+        matchesRepository(item)
       );
       const offset = offsetRaw === null ? 0 : Number(offsetRaw);
       const limit = limitRaw === null ? entries.length : Number(limitRaw);
@@ -57,14 +62,20 @@ export function createApp(pipelines = samplePipelines) {
         pagination: { total: entries.length, offset, limit: limitRaw === null ? null : limit, hasNext: offset + page.length < entries.length },
       })); return;
     }
-    if (url.pathname === '/api/summary') {
+    if (isSummary) {
+      if (repository.length > 100) {
+        res.writeHead(400); res.end(JSON.stringify({ error: 'repository filter too long' })); return;
+      }
+      let total = 0;
       const counts = { success: 0, failure: 0, running: 0 };
       for (const pipeline of pipelines) {
+        if (!matchesRepository(pipeline)) continue;
+        total++;
         if (Object.hasOwn(counts, pipeline.status)) counts[pipeline.status]++;
       }
       const completed = counts.success + counts.failure;
       const successRate = completed ? Math.round((counts.success / completed) * 10000) / 100 : null;
-      res.end(JSON.stringify({ demo: true, total: pipelines.length, counts, successRate })); return;
+      res.end(JSON.stringify({ demo: true, total, counts, successRate })); return;
     }
     res.writeHead(404); res.end(JSON.stringify({ error: 'not found' }));
   });
