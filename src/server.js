@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
 
 const samplePipelines = Object.freeze([
   { id: 101, repository: 'sample-api', status: 'success', durationSeconds: 92 },
@@ -80,6 +81,6 @@ export function createApp(pipelines = samplePipelines) {
     res.writeHead(404); res.end(JSON.stringify({ error: 'not found' }));
   });
 }
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   createApp().listen(3000, '127.0.0.1', () => console.log('Demo API em http://127.0.0.1:3000'));
 }
