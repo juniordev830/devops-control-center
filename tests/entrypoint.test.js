@@ -23,6 +23,12 @@ test('starts the demo when its script path contains a number sign', { timeout: 5
     const response = await fetch('http://127.0.0.1:3000/health', { signal: AbortSignal.timeout(2000) });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { status: 'ok' });
+
+    const ambiguous = await fetch('http://127.0.0.1:3000/api/pipelines?limit=1&limit=2', {
+      signal: AbortSignal.timeout(2000),
+    });
+    assert.equal(ambiguous.status, 400);
+    assert.deepEqual(await ambiguous.json(), { error: 'duplicate parameter: limit' });
   } finally {
     if (child && child.exitCode === null && child.signalCode === null) child.kill();
     if (exited) await exited;
