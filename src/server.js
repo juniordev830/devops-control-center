@@ -30,6 +30,12 @@ export function createApp(pipelines = samplePipelines) {
     }
     const isList = url.pathname === '/api/pipelines';
     const isSummary = url.pathname === '/api/summary';
+    const scalarParams = isList ? ['repository', 'status', 'limit', 'offset']
+      : isSummary ? ['repository'] : [];
+    const duplicate = scalarParams.find(name => url.searchParams.getAll(name).length > 1);
+    if (duplicate) {
+      res.writeHead(400); res.end(JSON.stringify({ error: `duplicate parameter: ${duplicate}` })); return;
+    }
     const repository = isList || isSummary
       ? (url.searchParams.get('repository') ?? '').trim().toLowerCase()
       : '';

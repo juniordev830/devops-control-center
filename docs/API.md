@@ -14,6 +14,8 @@ curl 'http://127.0.0.1:3000/api/pipelines?status=success&limit=5'
 curl 'http://127.0.0.1:3000/api/summary?repository=sample-web'
 ```
 
+Cada parâmetro documentado pode aparecer apenas uma vez na consulta. Repetições,
+mesmo com o mesmo valor, retornam 400 e identificam o parâmetro no campo `error`.
 Os filtros e identificadores inválidos produzem 400. Métodos diferentes de GET produzem 405.
 
 Implementação em [src/server.js](../src/server.js). [Guia do código](ENGENHARIA_REVERSA.md).
