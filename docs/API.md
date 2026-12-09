@@ -1,6 +1,7 @@
 # API — src/server.js monta o servidor com rotas de saúde e consulta de execuções. O conjunto demonstrativo permite exercitar os filtros sem acesso a uma integração externa.
 
 Cada instância trabalha com uma cópia da amostra de execuções demonstrativas. Alterar o fixture após criar a instância não muda as respostas dela. O processo iniciado pelo arquivo escuta apenas em 127.0.0.1:3000. As respostas de negócio incluem o campo demo com valor true.
+IDs inteiros positivos repetidos na amostra impedem a inicialização, pois dois registros não podem usar o mesmo endereço de detalhe. Linhas sem ID continuam válidas para o resumo.
 
 | Recurso | Comportamento |
 | --- | --- |
