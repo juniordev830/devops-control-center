@@ -8,6 +8,8 @@ const samplePipelines = Object.freeze([
 ]);
 
 export function createApp(pipelines = samplePipelines) {
+  // Keep every read on this server tied to its initial demo snapshot.
+  const snapshot = structuredClone(pipelines);
   return createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     res.setHeader('content-type', 'application/json; charset=utf-8');
@@ -22,7 +24,7 @@ export function createApp(pipelines = samplePipelines) {
       if (!/^[1-9]\d*$/.test(rawId)) {
         res.writeHead(400); res.end(JSON.stringify({ error: 'invalid pipeline id' })); return;
       }
-      const pipeline = pipelines.find(item => item.id === Number(rawId));
+      const pipeline = snapshot.find(item => item.id === Number(rawId));
       if (!pipeline) {
         res.writeHead(404); res.end(JSON.stringify({ error: 'pipeline not found' })); return;
       }
@@ -56,7 +58,7 @@ export function createApp(pipelines = samplePipelines) {
       if (offsetRaw !== null && (!/^(0|[1-9]\d*)$/.test(offsetRaw) || Number(offsetRaw) > 100000)) {
         res.writeHead(400); res.end(JSON.stringify({ error: 'offset must be between 0 and 100000' })); return;
       }
-      const entries = pipelines.filter(item =>
+      const entries = snapshot.filter(item =>
         (!status || item.status === status) &&
         matchesRepository(item)
       );
@@ -75,7 +77,7 @@ export function createApp(pipelines = samplePipelines) {
       }
       let total = 0;
       const counts = { success: 0, failure: 0, running: 0 };
-      for (const pipeline of pipelines) {
+      for (const pipeline of snapshot) {
         if (!matchesRepository(pipeline)) continue;
         total++;
         if (Object.hasOwn(counts, pipeline.status)) counts[pipeline.status]++;
