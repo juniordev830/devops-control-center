@@ -10,6 +10,13 @@ const samplePipelines = Object.freeze([
 export function createApp(pipelines = samplePipelines) {
   // Keep every read on this server tied to its initial demo snapshot.
   const snapshot = structuredClone(pipelines);
+  // Only positive integer IDs are addressable through the detail route.
+  const ids = new Set();
+  for (const { id } of snapshot) {
+    if (!Number.isInteger(id) || id <= 0) continue;
+    if (ids.has(id)) throw new TypeError(`duplicate pipeline id: ${id}`);
+    ids.add(id);
+  }
   return createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     res.setHeader('content-type', 'application/json; charset=utf-8');
