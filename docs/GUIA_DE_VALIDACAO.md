@@ -28,3 +28,21 @@ Para integração real, implementar cliente autenticado, paginação, cache e ro
 - [ ] Testes e exemplo documentados, quando aplicável.
 - [ ] Nenhum segredo ou dado de cliente adicionado.
 - [ ] Código revisado em branch, sem merge automático.
+
+## Backlog histórico
+
+A [issue #4](https://github.com/juniordev830/devops-control-center/issues/4)
+registra o arquivamento administrativo de 77 PRs em 07/11/2026. É um
+inventário histórico, não uma lista de falhas confirmadas na versão atual.
+
+Neste repositório, o [PR #3](https://github.com/juniordev830/devops-control-center/pull/3)
+propunha uma reconstrução como Cloud DevOps Lab. O PR foi fechado sem merge.
+A versão documentada e testada aqui segue sendo a API local de dados
+demonstrativos; o PR antigo não comprova que os recursos propostos estão disponíveis.
+
+Para retomar um item, compare a necessidade original com o código e os testes
+da branch padrão atual. Se já houver cobertura, registre as evidências em vez
+de copiar o diff antigo. Se restar uma lacuna, isole-a em uma proposta pequena,
+com o teste correspondente. Uma integração com GitHub Actions deve ser
+validada separadamente; os testes locais deste repositório não usam credenciais
+nem acionam pipelines reais.
