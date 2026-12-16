@@ -23,6 +23,21 @@ Use Node.js 22, a mesma versão da CI. O projeto não tem dependências npm para
 npm start
 ```
 
+Em outro terminal, consulte a execução fictícia que falhou:
+
+```bash
+curl -fsS 'http://127.0.0.1:3000/api/pipelines/102'
+```
+
+Saída esperada:
+
+```json
+{"demo":true,"pipeline":{"id":102,"repository":"sample-web","status":"failure","durationSeconds":18}}
+```
+
+O campo `demo: true` identifica a amostra local. Nenhuma consulta é feita
+ao GitHub Actions. Encerre `npm start` com Ctrl+C ao terminar.
+
 ## Testes
 
 ```bash
@@ -37,7 +52,7 @@ Escuta somente em `127.0.0.1`. Nenhuma credencial GitHub é solicitada; dados s�
 
 ## Evolução planejada
 
-Adicionar cliente GitHub Actions de leitura com token de escopo mínimo, autenticação e painel React/TypeScript.
+Adicionar cliente GitHub Actions de leitura com token de escopo mínimo, autenticação e painel React/TypeScript. Para distinguir essa evolução de propostas antigas, veja [como retomar o backlog histórico](docs/GUIA_DE_VALIDACAO.md#backlog-histórico).
 
 ---
 Projeto de Engenharia de Software mantido na conta [juniordev830](https://github.com/juniordev830).
