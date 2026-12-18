@@ -11,6 +11,33 @@ curl 'http://127.0.0.1:3000/api/pipelines?status=failure&repository=web'
 curl http://127.0.0.1:3000/api/summary
 ```
 
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+## Mapa da arquitetura
+
+API de demonstração com dados fictícios em memória, sem conexão ao GitHub Actions.
+
+```mermaid
+flowchart TD
+  subgraph MAPA["Fluxo do projeto"]
+    A("Entrada Node.js<br/>src/server.js")
+    B("Rotas e validação de filtros<br/>src/server.js")
+    C("Amostra fictícia isolada<br/>src/server.js")
+    D("Listagem, detalhe e resumo JSON<br/>src/server.js")
+    A -->|"atende requisições"| B
+    B -->|"consulta"| C
+    C -->|"fornece registros filtrados"| D
+    B -->|"seleciona o formato da rota"| D
+  end
+  classDef componente fill:#f1f3ff,stroke:#8b80ad,color:#222440;
+  classDef resultado fill:#e6f4ea,stroke:#82a993,color:#20362b;
+  class A,B,C componente;
+  class D resultado;
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642;
+```
+
+Código e referência: [`src/server.js`](src/server.js) · [`docs/API.md`](docs/API.md).
+
 ## Estado
 
 **MVP funcional / projeto inicial de portfólio.** Implementa o núcleo descrito abaixo, mas não é produto pronto para produção.
