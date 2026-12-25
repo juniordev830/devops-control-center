@@ -22,7 +22,7 @@ flowchart TD
   subgraph MAPA["Fluxo do projeto"]
     A("Entrada Node.js<br/>src/server.js")
     B("Validação da URL e dos filtros<br/>src/server.js")
-    C("Amostra fictícia isolada<br/>src/server.js")
+    C("Amostra fictícia validada e isolada<br/>Índice por ID seguro · src/server.js")
     D("Listagem, detalhe e resumo JSON<br/>src/server.js")
     A -->|"atende requisições"| B
     B -->|"consulta"| C
@@ -83,17 +83,32 @@ Os testes em [tests/](tests/) exercitam a API HTTP com dados fictícios: saúde,
 
 Escuta somente em `127.0.0.1`. URLs de requisição malformadas recebem HTTP 400 com erro genérico, sem encerrar o servidor. Nenhuma credencial GitHub é solicitada; dados são fictícios. Ainda sem frontend, autenticação ou banco de dados. `createApp(pipelines)` recebe apenas amostras fictícias confiáveis do chamador, não arquivos ou dados arbitrários enviados por HTTP. Não exponha essa API em uma rede externa.
 
+A construção de cada instância valida a amostra antes de criar o servidor.
+Cada linha tem repositório não vazio e estado conhecido; a duração, quando
+informada, deve ser numérica, finita e não negativa. IDs fornecidos precisam
+ser inteiros positivos seguros (até 9.007.199.254.740.991), sem repetição. O
+ID ausente ou nulo continua permitido para registros sem rota de detalhe.
+Dados que não podem ser copiados ou serializados em JSON, como referências
+cíclicas ou valores BigInt que apareçam nas respostas, são recusados no início.
+IDs acima do limite na rota de detalhe retornam HTTP 400, sem arredondamento.
+Os campos adicionais da amostra são preservados conforme a serialização JSON;
+use somente conteúdo fictício que possa ser divulgado.
+
 ## Desempenho de referência
 
-Em Linux, Node 24.24.0, 30 consultas HTTP sequenciais por rota em loopback, após uma consulta de aquecimento (amostras sintéticas com 20 nomes de repositório e estados alternados). Tempos incluem o corpo JSON do cliente; são medições locais, não capacidade de produção.
+Reproduza com `npm run benchmark` (somente loopback). Em Linux, Node 24.24.0, uma execução com 30 consultas HTTP sequenciais por rota após uma consulta de aquecimento (amostras sintéticas com 20 nomes de repositório e estados alternados). Tempos incluem o corpo JSON do cliente e são medições locais, não capacidade de produção.
 
-| Tamanho da amostra | Listagem paginada p50 / p95 (ms) | Resumo p50 / p95 (ms) |
-| ---: | ---: | ---: |
-| 3 | 0,708 / 2,977 | 0,562 / 0,918 |
-| 1.000 | 0,877 / 1,800 | 0,454 / 1,038 |
-| 10.000 | 1,018 / 3,208 | 0,733 / 1,272 |
+| Tamanho da amostra | Listagem paginada p50 / p95 (ms) | Resumo p50 / p95 (ms) | Detalhe p50 / p95 (ms) |
+| ---: | ---: | ---: | ---: |
+| 3 | 0,727 / 2,101 | 0,564 / 0,723 | 0,521 / 0,816 |
+| 1.000 | 0,535 / 1,200 | 0,406 / 0,627 | 0,321 / 0,516 |
+| 10.000 | 0,680 / 1,983 | 0,708 / 2,200 | 0,351 / 0,752 |
 
-A listagem aplica filtros e percorre a amostra em memória antes de cortar a página de até 10 registros nessas medições. O resumo percorre a amostra uma vez. Nenhuma integração, tráfego externo ou teste de carga concorrente foi executado.
+A inicialização isolada, incluindo abertura da porta local, levou 2,927,
+2,133 e 60,874 ms, respectivamente (uma amostra por tamanho, sem promessa
+de latência constante).
+
+A listagem aplica filtros e percorre a amostra em memória antes de cortar a página de até 10 registros nessas medições. O resumo percorre a amostra uma vez; o detalhe consulta o índice de IDs construído uma única vez na inicialização. Nenhuma integração, tráfego externo ou teste de carga concorrente foi executado.
 
 ## Evolução planejada
 

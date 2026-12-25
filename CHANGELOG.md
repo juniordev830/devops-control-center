@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## Não publicado
+
+- Validação da amostra antes de abrir uma porta: campos básicos, IDs seguros e serialização JSON.
+- Consulta por índice de ID e rejeição de identificadores fora do intervalo seguro.
+
 ## 0.1.1
 
 - URLs de requisição impossíveis de interpretar retornam HTTP 400, sem derrubar a API local nem devolver o valor recebido.

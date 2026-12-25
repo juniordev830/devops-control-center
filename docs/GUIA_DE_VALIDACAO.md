@@ -16,7 +16,7 @@ Ao alterar funcionalidade, registrar no PR os comandos executados e os resultado
 
 ## Cenários a incluir na regressão
 
-Testar uma URL de requisição inválida via socket local, confirmando HTTP 400 e saúde posterior. Filtrar por status e repositório com resultados vazios; confirmar que successRate é null sem runs concluídos e que filtros não alteram os dados brutos.
+Testar `tests/snapshot-validation.test.js` para amostras inválidas antes da inicialização, limites exatos de IDs seguros, campos extras JSON válidos e duração zero. Testar uma URL de requisição inválida via socket local, confirmando HTTP 400 e saúde posterior. Filtrar por status e repositório com resultados vazios; confirmar que successRate é null sem runs concluídos e que filtros não alteram os dados brutos.
 
 ## Riscos e evolução
 

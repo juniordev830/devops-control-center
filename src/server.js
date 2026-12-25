@@ -7,16 +7,54 @@ const samplePipelines = Object.freeze([
   { id: 103, repository: 'sample-worker', status: 'running', durationSeconds: 12 },
 ]);
 
-export function createApp(pipelines = samplePipelines) {
-  // Keep every read on this server tied to its initial demo snapshot.
-  const snapshot = structuredClone(pipelines);
-  // Only positive integer IDs are addressable through the detail route.
-  const ids = new Set();
-  for (const { id } of snapshot) {
-    if (!Number.isInteger(id) || id <= 0) continue;
-    if (ids.has(id)) throw new TypeError(`duplicate pipeline id: ${id}`);
-    ids.add(id);
+const statuses = ['success', 'failure', 'running'];
+
+function validateSnapshot(pipelines) {
+  if (!Array.isArray(pipelines)) throw new TypeError('invalid demo snapshot: expected an array');
+  // Reject malformed fixtures before creating a server. The snapshot stays
+  // independent of later mutations by the caller.
+  let snapshot;
+  try {
+    snapshot = structuredClone(pipelines);
+  } catch {
+    throw new TypeError('invalid demo snapshot: rows must be cloneable');
   }
+  const byId = new Map();
+  for (const row of snapshot) {
+    if (row === null || typeof row !== 'object' || Array.isArray(row)) {
+      throw new TypeError('invalid demo snapshot: expected a row object');
+    }
+    const { id, repository, status, durationSeconds } = row;
+    if (typeof repository !== 'string' || !repository.trim()) {
+      throw new TypeError('invalid demo snapshot: repository must be a nonempty string');
+    }
+    if (!statuses.includes(status)) {
+      throw new TypeError('invalid demo snapshot: unsupported status');
+    }
+    if (durationSeconds != null && (!Number.isFinite(durationSeconds) || durationSeconds < 0)) {
+      throw new TypeError('invalid demo snapshot: invalid duration');
+    }
+    if (id != null) {
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new TypeError('invalid demo snapshot: invalid pipeline id');
+      }
+      if (byId.has(id)) throw new TypeError(`duplicate pipeline id: ${id}`);
+      byId.set(id, row);
+    }
+
+    // Additional JSON fields are allowed, but cyclic structures or BigInts
+    // must not cause JSON.stringify to throw in the HTTP handler.
+    try {
+      JSON.stringify(row);
+    } catch {
+      throw new TypeError('invalid demo snapshot: rows must be JSON serializable');
+    }
+  }
+  return { snapshot, byId };
+}
+
+export function createApp(pipelines = samplePipelines) {
+  const { snapshot, byId } = validateSnapshot(pipelines);
   return createServer((req, res) => {
     res.setHeader('content-type', 'application/json; charset=utf-8');
     let url;
@@ -33,10 +71,11 @@ export function createApp(pipelines = samplePipelines) {
     }
     if (url.pathname.startsWith('/api/pipelines/')) {
       const rawId = url.pathname.slice('/api/pipelines/'.length);
-      if (!/^[1-9]\d*$/.test(rawId)) {
+      const id = Number(rawId);
+      if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(id)) {
         res.writeHead(400); res.end(JSON.stringify({ error: 'invalid pipeline id' })); return;
       }
-      const pipeline = snapshot.find(item => item.id === Number(rawId));
+      const pipeline = byId.get(id);
       if (!pipeline) {
         res.writeHead(404); res.end(JSON.stringify({ error: 'pipeline not found' })); return;
       }
@@ -56,7 +95,7 @@ export function createApp(pipelines = samplePipelines) {
     const matchesRepository = item => !repository || item.repository.toLowerCase().includes(repository);
     if (isList) {
       const status = url.searchParams.get('status');
-      if (status && !['success', 'failure', 'running'].includes(status)) {
+      if (status && !statuses.includes(status)) {
         res.writeHead(400); res.end(JSON.stringify({ error: 'invalid status' })); return;
       }
       if (repository.length > 100) {

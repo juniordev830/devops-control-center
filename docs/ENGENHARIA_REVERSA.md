@@ -6,13 +6,13 @@ Consulta e filtragem de uma amostra de execuções de pipeline. src/server.js mo
 
 **Tecnologias identificadas** · JavaScript.
 
-**Revisão de referência** · `486432f8da1f`.
+**Revisão de referência** · base `46b50488b9a5` e validação de amostra desta revisão.
 
 ## Mapa do código
 
 | Caminho | Papel de leitura | Símbolos selecionados |
 | --- | --- | --- |
-| [src/server.js](../src/server.js) | Implementação | `createApp` |
+| [src/server.js](../src/server.js) | Validação da amostra, índice por ID e rotas HTTP | `validateSnapshot`, `createApp` |
 
 ## Configuração e referências
 
@@ -34,7 +34,7 @@ Quais partes do contrato deveriam ficar estáveis ao trocar a amostra por uma fo
 
 ## Testes versionados
 
-Arquivos para começar a leitura dos cenários de teste: [tests/server.test.js](../tests/server.test.js), [tests/summary.test.js](../tests/summary.test.js).
+Arquivos para começar a leitura dos cenários de teste: [tests/server.test.js](../tests/server.test.js), [tests/summary.test.js](../tests/summary.test.js), [tests/snapshot-validation.test.js](../tests/snapshot-validation.test.js).
 
 Os comandos e versões de runtime usados no CI ficam em [.github/workflows/ci.yml](../.github/workflows/ci.yml).
 
