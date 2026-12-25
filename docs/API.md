@@ -1,13 +1,18 @@
 # API — src/server.js monta o servidor com rotas de saúde e consulta de execuções. O conjunto demonstrativo permite exercitar os filtros sem acesso a uma integração externa.
 
 Cada instância trabalha com uma cópia da amostra de execuções demonstrativas. Alterar o fixture após criar a instância não muda as respostas dela. O processo iniciado pelo arquivo escuta apenas em 127.0.0.1:3000. As respostas de negócio incluem o campo demo com valor true.
-IDs inteiros positivos repetidos na amostra impedem a inicialização, pois dois registros não podem usar o mesmo endereço de detalhe. Linhas sem ID continuam válidas para o resumo.
+Antes de criar o servidor, a API valida o array e as linhas da amostra:
+- `repository`: string não vazia; `status`: `success`, `failure` ou `running`.
+- `durationSeconds`: número finito e não negativo, quando não ausente nem nulo.
+- `id`: inteiro positivo seguro (1 a 9.007.199.254.740.991), único. Ausência ou valor nulo preserva registros sem rota de detalhe.
+- Campos extras podem ser retornados conforme a serialização JSON. Valores que impedem a cópia ou serialização, como BigInt em um campo retornado e ciclos, impedem a inicialização.
+Erros no formato da amostra ocorrem antes de abrir a porta; não reproduzem os valores malformados.
 
 | Recurso | Comportamento |
 | --- | --- |
 | `GET /health` | Retorna o estado básico do servidor. |
 | `GET /api/pipelines` | Filtra por status e por parte do nome do repositório. Aceita limit de 1 a 100 e offset de 0 a 100.000. |
-| `GET /api/pipelines/{id}` | Consulta um identificador inteiro positivo. A resposta é 404 quando o registro está ausente. |
+| `GET /api/pipelines/{id}` | Consulta um inteiro positivo seguro até 9.007.199.254.740.991. Valores inválidos retornam 400; identificadores válidos ausentes retornam 404. |
 | `GET /api/summary` | Conta execuções por estado. Calcula a taxa de sucesso entre as finalizadas e usa null quando não há execuções concluídas. Aceita o mesmo filtro `repository` da lista; não pagina nem filtra por status. |
 
 ```bash
