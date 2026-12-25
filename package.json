@@ -1,11 +1,21 @@
 {
   "name": "devops-control-center",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test",
-    "verify": "node --check src/server.js && npm test"
-  }
+    "verify": "node --check src/server.js && npm test",
+    "verify:package": "bash scripts/verify-package.sh"
+  },
+  "files": [
+    "src/",
+    "tests/",
+    "docs/",
+    ".github/workflows/ci.yml",
+    ".harness/verify.yml",
+    "CHANGELOG.md",
+    "scripts/verify-package.sh"
+  ]
 }

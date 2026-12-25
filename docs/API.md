@@ -17,6 +17,6 @@ curl 'http://127.0.0.1:3000/api/summary?repository=sample-web'
 
 Cada parâmetro documentado pode aparecer apenas uma vez na consulta. Repetições,
 mesmo com o mesmo valor, retornam 400 e identificam o parâmetro no campo `error`.
-Os filtros e identificadores inválidos produzem 400. Métodos diferentes de GET produzem 405.
+Os filtros e identificadores inválidos produzem 400. Se a URL da requisição não puder ser interpretada pelo parser, a resposta também é 400 com `{"error":"invalid request target"}`, sem incluir a URL original e sem interromper o servidor. Métodos diferentes de GET produzem 405.
 
 Implementação em [src/server.js](../src/server.js). [Guia do código](ENGENHARIA_REVERSA.md).
