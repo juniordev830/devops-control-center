@@ -18,8 +18,13 @@ export function createApp(pipelines = samplePipelines) {
     ids.add(id);
   }
   return createServer((req, res) => {
-    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     res.setHeader('content-type', 'application/json; charset=utf-8');
+    let url;
+    try {
+      url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    } catch {
+      res.writeHead(400); res.end(JSON.stringify({ error: 'invalid request target' })); return;
+    }
     if (req.method !== 'GET') {
       res.writeHead(405); res.end(JSON.stringify({ error: 'method not allowed' })); return;
     }

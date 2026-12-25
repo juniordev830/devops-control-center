@@ -21,7 +21,7 @@ API de demonstração com dados fictícios em memória, sem conexão ao GitHub A
 flowchart TD
   subgraph MAPA["Fluxo do projeto"]
     A("Entrada Node.js<br/>src/server.js")
-    B("Rotas e validação de filtros<br/>src/server.js")
+    B("Validação da URL e dos filtros<br/>src/server.js")
     C("Amostra fictícia isolada<br/>src/server.js")
     D("Listagem, detalhe e resumo JSON<br/>src/server.js")
     A -->|"atende requisições"| B
@@ -40,7 +40,7 @@ Código e referência: [`src/server.js`](src/server.js) · [`docs/API.md`](docs/
 
 ## Estado
 
-**MVP funcional / projeto inicial de portfólio.** Implementa o núcleo descrito abaixo, mas não é produto pronto para produção.
+**MVP funcional / projeto inicial de portfólio — v0.1.1.** Implementa o núcleo descrito abaixo, mas não é produto pronto para produção.
 
 ## Como executar
 
@@ -71,11 +71,29 @@ ao GitHub Actions. Encerre `npm start` com Ctrl+C ao terminar.
 npm test
 ```
 
-Os testes em [tests/](tests/) exercitam a API HTTP com dados fictícios: saúde, filtros, consulta por ID, paginação e resumo. O GitHub Actions roda a mesma suíte em pushes e pull requests.
+Os testes em [tests/](tests/) exercitam a API HTTP com dados fictícios: saúde, filtros, consulta por ID, paginação e resumo. O GitHub Actions roda a mesma suíte em pushes e pull requests, inclusive contra o pacote fonte extraído.
+
+## Pacote fonte (uso local)
+
+`npm pack --ignore-scripts` cria o arquivo versionado `devops-control-center-0.1.1.tgz`. O manifesto inclui apenas código, documentação, testes e modelos de CI. Não é necessário instalar dependências: extraia em uma pasta vazia, entre em `package/` e execute `npm run verify` ou `npm start`.
+
+`npm run verify:package` gera duas cópias do pacote, compara os bytes e verifica a suíte na extração isolada (Bash, tar, cmp e sha256sum). O pacote permanece privado, sem publicação no npm. A licença autoral não está definida; não há autorização documentada para redistribuição comercial. Para retornar à versão anterior, use um checkout da revisão anterior, que não requer migração de dados: a amostra existe apenas em memória. Veja [o histórico de versões](CHANGELOG.md).
 
 ## Segurança e limitações
 
-Escuta somente em `127.0.0.1`. Nenhuma credencial GitHub é solicitada; dados são fictícios. Ainda sem frontend, autenticação ou banco de dados.
+Escuta somente em `127.0.0.1`. URLs de requisição malformadas recebem HTTP 400 com erro genérico, sem encerrar o servidor. Nenhuma credencial GitHub é solicitada; dados são fictícios. Ainda sem frontend, autenticação ou banco de dados. `createApp(pipelines)` recebe apenas amostras fictícias confiáveis do chamador, não arquivos ou dados arbitrários enviados por HTTP. Não exponha essa API em uma rede externa.
+
+## Desempenho de referência
+
+Em Linux, Node 24.24.0, 30 consultas HTTP sequenciais por rota em loopback, após uma consulta de aquecimento (amostras sintéticas com 20 nomes de repositório e estados alternados). Tempos incluem o corpo JSON do cliente; são medições locais, não capacidade de produção.
+
+| Tamanho da amostra | Listagem paginada p50 / p95 (ms) | Resumo p50 / p95 (ms) |
+| ---: | ---: | ---: |
+| 3 | 0,708 / 2,977 | 0,562 / 0,918 |
+| 1.000 | 0,877 / 1,800 | 0,454 / 1,038 |
+| 10.000 | 1,018 / 3,208 | 0,733 / 1,272 |
+
+A listagem aplica filtros e percorre a amostra em memória antes de cortar a página de até 10 registros nessas medições. O resumo percorre a amostra uma vez. Nenhuma integração, tráfego externo ou teste de carga concorrente foi executado.
 
 ## Evolução planejada
 

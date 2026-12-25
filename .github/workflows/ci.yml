@@ -17,3 +17,4 @@ jobs:
         with:
           node-version: '22'
       - run: npm run verify
+      - run: npm run verify:package
