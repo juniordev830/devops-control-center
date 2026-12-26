@@ -89,13 +89,18 @@ export function createApp(pipelines = samplePipelines) {
     if (duplicate) {
       res.writeHead(400); res.end(JSON.stringify({ error: `duplicate parameter: ${duplicate}` })); return;
     }
-    const repository = isList || isSummary
-      ? (url.searchParams.get('repository') ?? '').trim().toLowerCase()
-      : '';
+    const rawRepository = isList || isSummary ? url.searchParams.get('repository') : null;
+    // An omitted filter means all repositories; an explicitly malformed
+    // filter must not silently broaden the query.
+    if (rawRepository !== null &&
+        (!rawRepository.trim() || /[\x00-\x1f\x7f-\x9f\u2028\u2029]/u.test(rawRepository))) {
+      res.writeHead(400); res.end(JSON.stringify({ error: 'invalid repository filter' })); return;
+    }
+    const repository = (rawRepository ?? '').trim().toLowerCase();
     const matchesRepository = item => !repository || item.repository.toLowerCase().includes(repository);
     if (isList) {
       const status = url.searchParams.get('status');
-      if (status && !statuses.includes(status)) {
+      if (status !== null && !statuses.includes(status)) {
         res.writeHead(400); res.end(JSON.stringify({ error: 'invalid status' })); return;
       }
       if (repository.length > 100) {

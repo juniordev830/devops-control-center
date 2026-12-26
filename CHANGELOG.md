@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Filtros explícitos vazios ou com caracteres de controle deixam de ampliar a consulta involuntariamente.
+
 - Validação da amostra antes de abrir uma porta: campos básicos, IDs seguros e serialização JSON.
 - Consulta por índice de ID e rejeição de identificadores fora do intervalo seguro.
 

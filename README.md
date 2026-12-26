@@ -21,7 +21,7 @@ API de demonstração com dados fictícios em memória, sem conexão ao GitHub A
 flowchart TD
   subgraph MAPA["Fluxo do projeto"]
     A("Entrada Node.js<br/>src/server.js")
-    B("Validação da URL e dos filtros<br/>src/server.js")
+    B("Validação da URL e filtros explícitos<br/>src/server.js")
     C("Amostra fictícia validada e isolada<br/>Índice por ID seguro · src/server.js")
     D("Listagem, detalhe e resumo JSON<br/>src/server.js")
     A -->|"atende requisições"| B
@@ -91,6 +91,9 @@ ID ausente ou nulo continua permitido para registros sem rota de detalhe.
 Dados que não podem ser copiados ou serializados em JSON, como referências
 cíclicas ou valores BigInt que apareçam nas respostas, são recusados no início.
 IDs acima do limite na rota de detalhe retornam HTTP 400, sem arredondamento.
+Para consultar todos os registros, omita os filtros. Valores explícitos vazios de
+`status` ou `repository`, e caracteres de controle no filtro de repositório,
+são recusados com HTTP 400 em vez de ampliar a consulta.
 Os campos adicionais da amostra são preservados conforme a serialização JSON;
 use somente conteúdo fictício que possa ser divulgado.
 
