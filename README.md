@@ -22,7 +22,7 @@ flowchart TD
   subgraph MAPA["Fluxo do projeto"]
     A("Entrada Node.js<br/>src/server.js")
     B("Validação da URL e filtros explícitos<br/>src/server.js")
-    C("Amostra fictícia validada e isolada<br/>Índice por ID seguro · src/server.js")
+    C("Amostra fictícia validada e isolada em JSON<br/>Índice por ID seguro · src/server.js")
     D("Listagem, detalhe e resumo JSON<br/>src/server.js")
     A -->|"atende requisições"| B
     B -->|"consulta"| C
@@ -94,7 +94,12 @@ IDs acima do limite na rota de detalhe retornam HTTP 400, sem arredondamento.
 Para consultar todos os registros, omita os filtros. Valores explícitos vazios de
 `status` ou `repository`, e caracteres de controle no filtro de repositório,
 são recusados com HTTP 400 em vez de ampliar a consulta.
-Os campos adicionais da amostra são preservados conforme a serialização JSON;
+A cópia armazena a representação JSON de cada registro durante a
+inicialização. Assim, mesmo metadados baseados em memória compartilhada não
+mudam a lista ou o detalhe depois que a instância é criada. Prepare a amostra
+antes de chamar `createApp`; não há garantia de leitura atômica durante
+edições concorrentes no momento da construção.
+Os campos adicionais são preservados conforme a serialização JSON;
 use somente conteúdo fictício que possa ser divulgado.
 
 ## Desempenho de referência
@@ -103,12 +108,12 @@ Reproduza com `npm run benchmark` (somente loopback). Em Linux, Node 24.24.0, um
 
 | Tamanho da amostra | Listagem paginada p50 / p95 (ms) | Resumo p50 / p95 (ms) | Detalhe p50 / p95 (ms) |
 | ---: | ---: | ---: | ---: |
-| 3 | 0,727 / 2,101 | 0,564 / 0,723 | 0,521 / 0,816 |
-| 1.000 | 0,535 / 1,200 | 0,406 / 0,627 | 0,321 / 0,516 |
-| 10.000 | 0,680 / 1,983 | 0,708 / 2,200 | 0,351 / 0,752 |
+| 3 | 0,877 / 24,794 | 0,561 / 0,855 | 0,573 / 0,715 |
+| 1.000 | 0,656 / 1,280 | 0,499 / 0,806 | 0,332 / 0,430 |
+| 10.000 | 1,021 / 5,303 | 0,771 / 1,719 | 0,328 / 0,744 |
 
-A inicialização isolada, incluindo abertura da porta local, levou 2,927,
-2,133 e 60,874 ms, respectivamente (uma amostra por tamanho, sem promessa
+A inicialização isolada, incluindo abertura da porta local, levou 4,315,
+5,655 e 32,519 ms, respectivamente (uma amostra por tamanho, sem promessa
 de latência constante).
 
 A listagem aplica filtros e percorre a amostra em memória antes de cortar a página de até 10 registros nessas medições. O resumo percorre a amostra uma vez; o detalhe consulta o índice de IDs construído uma única vez na inicialização. Nenhuma integração, tráfego externo ou teste de carga concorrente foi executado.
