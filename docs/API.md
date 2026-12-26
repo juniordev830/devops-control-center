@@ -1,6 +1,6 @@
 # API — src/server.js monta o servidor com rotas de saúde e consulta de execuções. O conjunto demonstrativo permite exercitar os filtros sem acesso a uma integração externa.
 
-Cada instância trabalha com uma cópia da amostra de execuções demonstrativas. Alterar o fixture após criar a instância não muda as respostas dela. O processo iniciado pelo arquivo escuta apenas em 127.0.0.1:3000. As respostas de negócio incluem o campo demo com valor true.
+Cada instância trabalha com uma cópia da amostra de execuções demonstrativas. Alterar o fixture após criar a instância não muda as respostas dela, incluindo os campos derivados de memória compartilhada: cada linha é materializada em JSON durante a construção. Não altere a fonte em paralelo durante a construção, que não é uma operação de leitura atômica. O processo iniciado pelo arquivo escuta apenas em 127.0.0.1:3000. As respostas de negócio incluem o campo demo com valor true.
 Antes de criar o servidor, a API valida o array e as linhas da amostra:
 - `repository`: string não vazia; `status`: `success`, `failure` ou `running`.
 - `durationSeconds`: número finito e não negativo, quando não ausente nem nulo.

@@ -20,7 +20,7 @@ function validateSnapshot(pipelines) {
     throw new TypeError('invalid demo snapshot: rows must be cloneable');
   }
   const byId = new Map();
-  for (const row of snapshot) {
+  for (const [index, row] of snapshot.entries()) {
     if (row === null || typeof row !== 'object' || Array.isArray(row)) {
       throw new TypeError('invalid demo snapshot: expected a row object');
     }
@@ -39,16 +39,17 @@ function validateSnapshot(pipelines) {
         throw new TypeError('invalid demo snapshot: invalid pipeline id');
       }
       if (byId.has(id)) throw new TypeError(`duplicate pipeline id: ${id}`);
-      byId.set(id, row);
     }
 
-    // Additional JSON fields are allowed, but cyclic structures or BigInts
-    // must not cause JSON.stringify to throw in the HTTP handler.
+    // Store the JSON representation, not just a serializability check.
+    // Even structuredClone can retain shared backing memory in typed views;
+    // materializing JSON here keeps list and detail independent of the caller.
     try {
-      JSON.stringify(row);
+      snapshot[index] = JSON.parse(JSON.stringify(row));
     } catch {
       throw new TypeError('invalid demo snapshot: rows must be JSON serializable');
     }
+    if (id != null) byId.set(id, snapshot[index]);
   }
   return { snapshot, byId };
 }

@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- A amostra passa a materializar seus registros JSON na inicialização, impedindo que metadados de memória compartilhada mudem as respostas de uma instância existente.
+
 - Filtros explícitos vazios ou com caracteres de controle deixam de ampliar a consulta involuntariamente.
 
 - Validação da amostra antes de abrir uma porta: campos básicos, IDs seguros e serialização JSON.

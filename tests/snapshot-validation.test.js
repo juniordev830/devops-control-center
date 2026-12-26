@@ -60,3 +60,22 @@ test('safe integer IDs, summary-only rows and a zero duration survive round-trip
   assert.deepEqual(await unsafe.json(), { error: 'invalid pipeline id' });
   assert.equal((await fetch(root + '/health')).status, 200);
 });
+
+test('shared-memory metadata cannot change a server snapshot after initialization', async t => {
+  const labels = new Uint8Array(new SharedArrayBuffer(2));
+  labels.set([7, 9]);
+  const fixture = [{ ...row, id: 1, metadata: { labels } }];
+  const server = createApp(fixture).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const root = 'http://127.0.0.1:' + server.address().port;
+
+  // structuredClone copies the view, but still shares the underlying memory.
+  labels.set([11, 13]);
+  const detail = await fetch(root + '/api/pipelines/1');
+  assert.equal(detail.status, 200);
+  assert.deepEqual((await detail.json()).pipeline.metadata.labels, { 0: 7, 1: 9 });
+  const list = await fetch(root + '/api/pipelines');
+  assert.equal(list.status, 200);
+  assert.deepEqual((await list.json()).pipelines[0].metadata.labels, { 0: 7, 1: 9 });
+});
