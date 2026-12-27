@@ -84,13 +84,17 @@ export function createApp(pipelines = samplePipelines) {
     }
     const isList = url.pathname === '/api/pipelines';
     const isSummary = url.pathname === '/api/summary';
+    const isDurations = url.pathname === '/api/durations';
     const scalarParams = isList ? ['repository', 'status', 'limit', 'offset']
-      : isSummary ? ['repository'] : [];
+      : isSummary || isDurations ? ['repository'] : [];
     const duplicate = scalarParams.find(name => url.searchParams.getAll(name).length > 1);
     if (duplicate) {
       res.writeHead(400); res.end(JSON.stringify({ error: `duplicate parameter: ${duplicate}` })); return;
     }
-    const rawRepository = isList || isSummary ? url.searchParams.get('repository') : null;
+    if (isDurations && [...url.searchParams.keys()].some(name => name !== 'repository')) {
+      res.writeHead(400); res.end(JSON.stringify({ error: 'unsupported duration parameter' })); return;
+    }
+    const rawRepository = isList || isSummary || isDurations ? url.searchParams.get('repository') : null;
     // An omitted filter means all repositories; an explicitly malformed
     // filter must not silently broaden the query.
     if (rawRepository !== null &&
@@ -142,6 +146,29 @@ export function createApp(pipelines = samplePipelines) {
       const completed = counts.success + counts.failure;
       const successRate = completed ? Math.round((counts.success / completed) * 10000) / 100 : null;
       res.end(JSON.stringify({ demo: true, total, counts, successRate })); return;
+    }
+    if (isDurations) {
+      if (repository.length > 100) {
+        res.writeHead(400); res.end(JSON.stringify({ error: 'repository filter too long' })); return;
+      }
+      let completed = 0, measured = 0, average = 0;
+      let min = Infinity, max = -Infinity;
+      for (const pipeline of snapshot) {
+        if (pipeline.status === 'running' || !matchesRepository(pipeline)) continue;
+        completed++;
+        const duration = pipeline.durationSeconds;
+        if (duration == null) continue;
+        measured++;
+        min = Math.min(min, duration);
+        max = Math.max(max, duration);
+        // Incremental mean of nonnegative finite durations avoids an overflowing sum.
+        average += (duration - average) / measured;
+      }
+      res.end(JSON.stringify({
+        demo: true, completed, measured, missing: completed - measured,
+        minSeconds: measured ? min : null, maxSeconds: measured ? max : null,
+        averageSeconds: measured ? average : null,
+      })); return;
     }
     res.writeHead(404); res.end(JSON.stringify({ error: 'not found' }));
   });

@@ -113,3 +113,56 @@ test('keeps each demo instance isolated from changes to the source fixture', asy
       .map(server => new Promise(resolve => server.close(resolve))));
   }
 });
+
+test('completed duration summary counts missing measurements and excludes running runs', async t => {
+  const source = [
+    { repository: 'sample/WEB', status: 'success', durationSeconds: 0 },
+    { repository: 'sample/web', status: 'failure', durationSeconds: 10 },
+    { repository: 'sample/web', status: 'success', durationSeconds: null },
+    { repository: 'sample/web', status: 'failure' },
+    { repository: 'sample/web', status: 'running', durationSeconds: 100 },
+    { repository: 'sample/other', status: 'success', durationSeconds: 30 },
+    { repository: 'sample/unmeasured', status: 'success' },
+  ];
+  const server = createApp(source).listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = 'http://127.0.0.1:' + server.address().port + '/api/durations';
+  source[1].durationSeconds = 1000;
+  const response = await fetch(base + '?repository=%20WEB%20');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    demo: true, completed: 4, measured: 2, missing: 2,
+    minSeconds: 0, maxSeconds: 10, averageSeconds: 5,
+  });
+  const empty = await fetch(base + '?repository=unknown');
+  assert.deepEqual(await empty.json(), {
+    demo: true, completed: 0, measured: 0, missing: 0,
+    minSeconds: null, maxSeconds: null, averageSeconds: null,
+  });
+  const unmeasured = await fetch(base + '?repository=unmeasured');
+  assert.deepEqual(await unmeasured.json(), {
+    demo: true, completed: 1, measured: 0, missing: 1,
+    minSeconds: null, maxSeconds: null, averageSeconds: null,
+  });
+  for (const filter of ['repository=', 'repository=%0Aweb',
+    'repository=web&repository=web', 'repository=' + 'x'.repeat(101), 'status=running']) {
+    const invalid = await fetch(base + '?' + filter);
+    assert.equal(invalid.status, 400, filter);
+  }
+});
+
+test('duration mean remains finite even when the sum would overflow', async t => {
+  const server = createApp([
+    { repository: 'sample', status: 'success', durationSeconds: Number.MAX_VALUE },
+    { repository: 'sample', status: 'failure', durationSeconds: Number.MAX_VALUE },
+  ]).listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/durations');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    demo: true, completed: 2, measured: 2, missing: 0,
+    minSeconds: Number.MAX_VALUE, maxSeconds: Number.MAX_VALUE, averageSeconds: Number.MAX_VALUE,
+  });
+});
