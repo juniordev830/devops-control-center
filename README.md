@@ -4,12 +4,13 @@
 
 API local para consultar e filtrar execuções de pipelines. O conjunto de dados atual é **demonstrativo**, não consulta GitHub Actions em tempo real. Endpoints: `GET /health` e `GET /api/pipelines?status=success|failure|running`.
 
-O filtro opcional `repository` busca parte do nome sem diferenciar maiúsculas de minúsculas e pode ser combinado com `status`. O endpoint `GET /api/summary` informa o total, as contagens por estado e a taxa de sucesso das execuções concluídas. Quando não há execuções concluídas, `successRate` é `null`. O endpoint `GET /api/durations` agrega somente execuções concluídas, separando medições conhecidas e ausentes. Retorna mínimo, máximo e média em segundos (ou `null` sem medições), sem expor registros individuais. Aceita apenas o filtro opcional `repository`; não confunde tempo parcial de execução em andamento com duração final.
+O filtro opcional `repository` busca parte do nome sem diferenciar maiúsculas de minúsculas e pode ser combinado com `status`. O endpoint `GET /api/summary` informa o total, as contagens por estado e a taxa de sucesso das execuções concluídas. Quando não há execuções concluídas, `successRate` é `null`. O endpoint `GET /api/durations` agrega somente execuções concluídas, separando medições conhecidas e ausentes. Retorna mínimo, máximo e média em segundos (ou `null` sem medições), sem expor registros individuais. Aceita os filtros opcionais `repository` e `status=success|failure`, combináveis para comparar durações de sucessos e falhas sem misturar tempos parciais de execução em andamento.
 
 ```bash
 curl 'http://127.0.0.1:3000/api/pipelines?status=failure&repository=web'
 curl http://127.0.0.1:3000/api/summary
 curl http://127.0.0.1:3000/api/durations
+curl 'http://127.0.0.1:3000/api/durations?repository=sample&status=failure'
 ```
 
 
@@ -24,7 +25,7 @@ flowchart TD
     A("Entrada Node.js<br/>src/server.js")
     B("Validação da URL e filtros explícitos<br/>src/server.js")
     C("Amostra fictícia validada e isolada em JSON<br/>Índice por ID seguro · src/server.js")
-    D("Listagem, detalhe, resumo e durações JSON<br/>src/server.js")
+    D("Listagem, detalhe, resumo e durações por resultado JSON<br/>src/server.js")
     A -->|"atende requisições"| B
     B -->|"consulta"| C
     C -->|"fornece registros filtrados"| D
