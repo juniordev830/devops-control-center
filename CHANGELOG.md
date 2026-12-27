@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Filtro de duração por resultado concluído (sucesso/falha), combinável com repositório, para comparar tempos agregados sem registros individuais.
+
 - Consulta de duração das execuções concluídas com contagens de medições ausentes, mínimo, máximo e média, sem misturar tempos em andamento.
 
 - A amostra passa a materializar seus registros JSON na inicialização, impedindo que metadados de memória compartilhada mudem as respostas de uma instância existente.

@@ -13,7 +13,7 @@ Erros no formato da amostra ocorrem antes de abrir a porta; não reproduzem os v
 | `GET /health` | Retorna o estado básico do servidor. |
 | `GET /api/pipelines` | Filtra por status e por parte do nome do repositório. Aceita limit de 1 a 100 e offset de 0 a 100.000. |
 | `GET /api/pipelines/{id}` | Consulta um inteiro positivo seguro até 9.007.199.254.740.991. Valores inválidos retornam 400; identificadores válidos ausentes retornam 404. |
-| `GET /api/durations` | Agrega durações das execuções concluídas, filtradas por `repository`. Não inclui tempos parciais de execuções em andamento. |
+| `GET /api/durations` | Agrega durações das execuções concluídas, filtradas por `repository` e/ou `status=success|failure`. Não inclui tempos parciais de execuções em andamento. |
 | `GET /api/summary` | Conta execuções por estado. Calcula a taxa de sucesso entre as finalizadas e usa null quando não há execuções concluídas. Aceita o mesmo filtro `repository` da lista; não pagina nem filtra por status. |
 
 ```bash
@@ -37,10 +37,13 @@ Implementação em [src/server.js](../src/server.js). [Guia do código](ENGENHAR
 ```
 
 O filtro por substring ignora capitalização e espaços nas bordas, seguindo a
-mesma validação da lista e do resumo. Qualquer outro parâmetro, inclusive
-`status`, `limit` ou `offset`, retorna HTTP 400. O cálculo cobre todos os
-registros concluídos correspondentes (`success` e `failure`); `running`
-fica fora. Uma medição igual a zero é válida; ausência ou valor nulo conta
+mesma validação da lista e do resumo. O filtro opcional `status` restringe
+a agregação a `success` ou `failure` (minúsculas exatas); sem ele, ambos
+são considerados. `running`, valores vazios e repetidos são inválidos.
+Qualquer outro parâmetro, inclusive `limit` ou `offset`, retorna HTTP 400.
+Por exemplo, `GET /api/durations?repository=sample&status=failure`
+retorna na amostra padrão uma execução concluída e medida, com mínimo,
+máximo e média iguais a 18 segundos. `running` sempre fica fora. Uma medição igual a zero é válida; ausência ou valor nulo conta
 como `missing`, jamais como zero. Sem medições, os três resultados em
 segundos são `null`. A média incremental evita overflow da soma de
 durações finitas, sujeita à precisão de números de ponto flutuante.

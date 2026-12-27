@@ -86,12 +86,12 @@ export function createApp(pipelines = samplePipelines) {
     const isSummary = url.pathname === '/api/summary';
     const isDurations = url.pathname === '/api/durations';
     const scalarParams = isList ? ['repository', 'status', 'limit', 'offset']
-      : isSummary || isDurations ? ['repository'] : [];
+      : isDurations ? ['repository', 'status'] : isSummary ? ['repository'] : [];
     const duplicate = scalarParams.find(name => url.searchParams.getAll(name).length > 1);
     if (duplicate) {
       res.writeHead(400); res.end(JSON.stringify({ error: `duplicate parameter: ${duplicate}` })); return;
     }
-    if (isDurations && [...url.searchParams.keys()].some(name => name !== 'repository')) {
+    if (isDurations && [...url.searchParams.keys()].some(name => !scalarParams.includes(name))) {
       res.writeHead(400); res.end(JSON.stringify({ error: 'unsupported duration parameter' })); return;
     }
     const rawRepository = isList || isSummary || isDurations ? url.searchParams.get('repository') : null;
@@ -151,10 +151,14 @@ export function createApp(pipelines = samplePipelines) {
       if (repository.length > 100) {
         res.writeHead(400); res.end(JSON.stringify({ error: 'repository filter too long' })); return;
       }
+      const status = url.searchParams.get('status');
+      if (status !== null && status !== 'success' && status !== 'failure') {
+        res.writeHead(400); res.end(JSON.stringify({ error: 'invalid completed status' })); return;
+      }
       let completed = 0, measured = 0, average = 0;
       let min = Infinity, max = -Infinity;
       for (const pipeline of snapshot) {
-        if (pipeline.status === 'running' || !matchesRepository(pipeline)) continue;
+        if (pipeline.status === 'running' || (status !== null && pipeline.status !== status) || !matchesRepository(pipeline)) continue;
         completed++;
         const duration = pipeline.durationSeconds;
         if (duration == null) continue;
