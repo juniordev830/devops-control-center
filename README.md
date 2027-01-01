@@ -6,15 +6,24 @@ API local para consultar e filtrar execuções de pipelines. O conjunto de dados
 
 O filtro opcional `repository` busca parte do nome sem diferenciar maiúsculas de minúsculas e pode ser combinado com `status`. O endpoint `GET /api/summary` informa o total, as contagens por estado e a taxa de sucesso das execuções concluídas. Quando não há execuções concluídas, `successRate` é `null`. O endpoint `GET /api/durations` agrega somente execuções concluídas, separando medições conhecidas e ausentes. Retorna mínimo, máximo e média em segundos (ou `null` sem medições), sem expor registros individuais. Aceita os filtros opcionais `repository` e `status=success|failure`, combináveis para comparar durações de sucessos e falhas sem misturar tempos parciais de execução em andamento.
 
+O endpoint `GET /api/duration-budget?seconds=60` permite avaliar um limite de duração por execução concluída. O limite é inclusivo; a taxa considera apenas medições existentes e é nula quando não há medições. Trata-se de simulação sobre dados fictícios, não de SLA real.
+
+`GET /api/duration-bands` resume a distribuição das durações medidas de execuções concluídas em quatro faixas exclusivas (até 30 s, acima de 30 até 60 s, acima de 60 até 300 s e acima de 300 s). Mantém medições ausentes separadas, exclui execuções em andamento e aceita os mesmos filtros de duração. Não retorna metadados individuais; contagens ainda podem ser sensíveis.
+
 ```bash
 curl 'http://127.0.0.1:3000/api/pipelines?status=failure&repository=web'
 curl http://127.0.0.1:3000/api/summary
+curl http://127.0.0.1:3000/api/repository-summary
 curl http://127.0.0.1:3000/api/durations
+curl http://127.0.0.1:3000/api/duration-bands
 curl 'http://127.0.0.1:3000/api/durations?repository=sample&status=failure'
+curl 'http://127.0.0.1:3000/api/duration-budget?seconds=60&repository=sample'
 ```
 
 
 <!-- mapa-arquitetura: referencia-2026-12-17 -->
+O endpoint `GET /api/repository-summary` agrupa as execuções da amostra por nome exato de repositório, com totais, contagens por estado e taxa de sucesso. Aceita filtro opcional `repository`, sem retornar IDs ou outros detalhes de execuções. Nomes de repositórios ainda podem ser sensíveis.
+
 ## Mapa da arquitetura
 
 API de demonstração com dados fictícios em memória, sem conexão ao GitHub Actions.
@@ -23,9 +32,9 @@ API de demonstração com dados fictícios em memória, sem conexão ao GitHub A
 flowchart TD
   subgraph MAPA["Fluxo do projeto"]
     A("Entrada Node.js<br/>src/server.js")
-    B("Validação da URL e filtros explícitos<br/>src/server.js")
+    B("Validação da URL, filtros e cabeçalhos de resposta<br/>src/server.js")
     C("Amostra fictícia validada e isolada em JSON<br/>Índice por ID seguro · src/server.js")
-    D("Listagem, detalhe, resumo e durações por resultado JSON<br/>src/server.js")
+    D("Listagem, detalhe, resumo global/por repositório, durações, faixas e limite de tempo JSON<br/>src/server.js")
     A -->|"atende requisições"| B
     B -->|"consulta"| C
     C -->|"fornece registros filtrados"| D
@@ -73,7 +82,7 @@ ao GitHub Actions. Encerre `npm start` com Ctrl+C ao terminar.
 npm test
 ```
 
-Os testes em [tests/](tests/) exercitam a API HTTP com dados fictícios: saúde, filtros, consulta por ID, paginação, resumo e durações de execuções concluídas. O GitHub Actions roda a mesma suíte em pushes e pull requests, inclusive contra o pacote fonte extraído.
+Os testes em [tests/](tests/) exercitam a API HTTP com dados fictícios: saúde, filtros, consulta por ID, paginação, resumo global/por repositório, durações, faixas e avaliação de limite de tempo de execuções concluídas. O GitHub Actions roda a mesma suíte em pushes e pull requests, inclusive contra o pacote fonte extraído.
 
 ## Pacote fonte (uso local)
 
@@ -95,7 +104,8 @@ cíclicas ou valores BigInt que apareçam nas respostas, são recusados no iníc
 IDs acima do limite na rota de detalhe retornam HTTP 400, sem arredondamento.
 Para consultar todos os registros, omita os filtros. Valores explícitos vazios de
 `status` ou `repository`, e caracteres de controle no filtro de repositório,
-são recusados com HTTP 400 em vez de ampliar a consulta.
+são recusados com HTTP 400 em vez de ampliar a consulta. Nas quatro rotas de consulta coletiva (lista, resumo, durações e limite de tempo), escapes percentuais malformados e sequências UTF-8 inválidas também recebem HTTP 400, sem reproduzir a consulta. Unicode válido e percentuais corretamente codificados continuam aceitos.
+As respostas da aplicação, inclusive erros, incluem `Cache-Control: no-store` para evitar reutilização de amostras obsoletas em caches conformes. Métodos não suportados informam `Allow: GET` com HTTP 405. Isso não substitui autenticação nem impede que clientes registrem dados.
 A cópia armazena a representação JSON de cada registro durante a
 inicialização. Assim, mesmo metadados baseados em memória compartilhada não
 mudam a lista ou o detalhe depois que a instância é criada. Prepare a amostra

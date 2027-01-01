@@ -2,7 +2,7 @@
 
 ## Objetivo e fluxo
 
-Consulta e filtragem de uma amostra de execuções de pipeline. src/server.js monta o servidor com rotas de saúde e consulta de execuções. O conjunto demonstrativo permite exercitar os filtros sem acesso a uma integração externa.
+Consulta e filtragem de uma amostra de execuções de pipeline. src/server.js monta o servidor com rotas de saúde e consulta de execuções, incluindo agrupamento por nome exato via Map no resumo por repositório e contagem por faixas exclusivas de durações concluídas. A rota de faixas reutiliza a validação e o percurso de durações, sem precisar ordenar os registros. O conjunto demonstrativo permite exercitar os filtros sem acesso a uma integração externa.
 
 **Tecnologias identificadas** · JavaScript.
 
@@ -34,7 +34,7 @@ Quais partes do contrato deveriam ficar estáveis ao trocar a amostra por uma fo
 
 ## Testes versionados
 
-Arquivos para começar a leitura dos cenários de teste: [tests/server.test.js](../tests/server.test.js), [tests/summary.test.js](../tests/summary.test.js), [tests/snapshot-validation.test.js](../tests/snapshot-validation.test.js).
+Arquivos para começar a leitura dos cenários de teste: [tests/server.test.js](../tests/server.test.js), [tests/summary.test.js](../tests/summary.test.js), [tests/repository-summary.test.js](../tests/repository-summary.test.js), [tests/duration-bands.test.js](../tests/duration-bands.test.js), [tests/snapshot-validation.test.js](../tests/snapshot-validation.test.js).
 
 Os comandos e versões de runtime usados no CI ficam em [.github/workflows/ci.yml](../.github/workflows/ci.yml).
 

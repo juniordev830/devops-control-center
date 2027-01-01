@@ -58,6 +58,8 @@ export function createApp(pipelines = samplePipelines) {
   const { snapshot, byId } = validateSnapshot(pipelines);
   return createServer((req, res) => {
     res.setHeader('content-type', 'application/json; charset=utf-8');
+    // A later process can serve a different demo snapshot at the same URL.
+    res.setHeader('cache-control', 'no-store');
     let url;
     try {
       url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -65,6 +67,7 @@ export function createApp(pipelines = samplePipelines) {
       res.writeHead(400); res.end(JSON.stringify({ error: 'invalid request target' })); return;
     }
     if (req.method !== 'GET') {
+      res.setHeader('allow', 'GET');
       res.writeHead(405); res.end(JSON.stringify({ error: 'method not allowed' })); return;
     }
     if (url.pathname === '/health') {
@@ -84,17 +87,34 @@ export function createApp(pipelines = samplePipelines) {
     }
     const isList = url.pathname === '/api/pipelines';
     const isSummary = url.pathname === '/api/summary';
+    const isRepositorySummary = url.pathname === '/api/repository-summary';
     const isDurations = url.pathname === '/api/durations';
+    const isDurationBudget = url.pathname === '/api/duration-budget';
+    const isDurationBands = url.pathname === '/api/duration-bands';
+    if (isList || isSummary || isRepositorySummary || isDurations || isDurationBudget || isDurationBands) {
+      // URLSearchParams is forgiving: malformed escapes are retained and
+      // invalid UTF-8 becomes U+FFFD. Validate the encoded query before
+      // interpreting it, without changing valid percent-encoded text.
+      try {
+        decodeURIComponent(url.search);
+      } catch {
+        res.writeHead(400); res.end(JSON.stringify({ error: 'invalid query encoding' })); return;
+      }
+    }
     const scalarParams = isList ? ['repository', 'status', 'limit', 'offset']
-      : isDurations ? ['repository', 'status'] : isSummary ? ['repository'] : [];
+      : isDurationBudget ? ['repository', 'status', 'seconds']
+      : (isDurations || isDurationBands) ? ['repository', 'status'] : (isSummary || isRepositorySummary) ? ['repository'] : [];
     const duplicate = scalarParams.find(name => url.searchParams.getAll(name).length > 1);
     if (duplicate) {
       res.writeHead(400); res.end(JSON.stringify({ error: `duplicate parameter: ${duplicate}` })); return;
     }
-    if (isDurations && [...url.searchParams.keys()].some(name => !scalarParams.includes(name))) {
+    if (isRepositorySummary && [...url.searchParams.keys()].some(name => !scalarParams.includes(name))) {
+      res.writeHead(400); res.end(JSON.stringify({ error: 'unsupported repository summary parameter' })); return;
+    }
+    if ((isDurations || isDurationBudget || isDurationBands) && [...url.searchParams.keys()].some(name => !scalarParams.includes(name))) {
       res.writeHead(400); res.end(JSON.stringify({ error: 'unsupported duration parameter' })); return;
     }
-    const rawRepository = isList || isSummary || isDurations ? url.searchParams.get('repository') : null;
+    const rawRepository = isList || isSummary || isRepositorySummary || isDurations || isDurationBudget || isDurationBands ? url.searchParams.get('repository') : null;
     // An omitted filter means all repositories; an explicitly malformed
     // filter must not silently broaden the query.
     if (rawRepository !== null &&
@@ -132,6 +152,27 @@ export function createApp(pipelines = samplePipelines) {
         pagination: { total: entries.length, offset, limit: limitRaw === null ? null : limit, hasNext: offset + page.length < entries.length },
       })); return;
     }
+    if (isRepositorySummary) {
+      if (repository.length > 100) {
+        res.writeHead(400); res.end(JSON.stringify({ error: 'repository filter too long' })); return;
+      }
+      const groups = new Map();
+      let total = 0;
+      for (const pipeline of snapshot) {
+        if (!matchesRepository(pipeline)) continue;
+        total++;
+        const name = pipeline.repository;
+        if (!groups.has(name)) groups.set(name, { repository: name, total: 0, counts: { success: 0, failure: 0, running: 0 } });
+        const group = groups.get(name);
+        group.total++;
+        group.counts[pipeline.status]++;
+      }
+      const repositories = [...groups.values()].map(group => {
+        const completed = group.counts.success + group.counts.failure;
+        return { ...group, successRate: completed ? Math.round((group.counts.success / completed) * 10000) / 100 : null };
+      }).sort((a, b) => a.repository < b.repository ? -1 : a.repository > b.repository ? 1 : 0);
+      res.end(JSON.stringify({ demo: true, total, repositories })); return;
+    }
     if (isSummary) {
       if (repository.length > 100) {
         res.writeHead(400); res.end(JSON.stringify({ error: 'repository filter too long' })); return;
@@ -147,7 +188,7 @@ export function createApp(pipelines = samplePipelines) {
       const successRate = completed ? Math.round((counts.success / completed) * 10000) / 100 : null;
       res.end(JSON.stringify({ demo: true, total, counts, successRate })); return;
     }
-    if (isDurations) {
+    if (isDurations || isDurationBudget || isDurationBands) {
       if (repository.length > 100) {
         res.writeHead(400); res.end(JSON.stringify({ error: 'repository filter too long' })); return;
       }
@@ -155,18 +196,46 @@ export function createApp(pipelines = samplePipelines) {
       if (status !== null && status !== 'success' && status !== 'failure') {
         res.writeHead(400); res.end(JSON.stringify({ error: 'invalid completed status' })); return;
       }
-      let completed = 0, measured = 0, average = 0;
+      const rawBudget = isDurationBudget ? url.searchParams.get('seconds') : null;
+      const budgetSeconds = Number(rawBudget);
+      if (isDurationBudget && (rawBudget === null || rawBudget !== String(budgetSeconds) || budgetSeconds < 0
+          || !Number.isSafeInteger(budgetSeconds))) {
+        res.writeHead(400); res.end(JSON.stringify({ error: 'seconds must be a nonnegative safe integer' })); return;
+      }
+      let completed = 0, measured = 0, average = 0, within = 0;
       let min = Infinity, max = -Infinity;
+      const bands = { upTo30: 0, over30To60: 0, over60To300: 0, over300: 0 };
       for (const pipeline of snapshot) {
         if (pipeline.status === 'running' || (status !== null && pipeline.status !== status) || !matchesRepository(pipeline)) continue;
         completed++;
         const duration = pipeline.durationSeconds;
         if (duration == null) continue;
         measured++;
+        if (isDurationBudget) {
+          if (duration <= budgetSeconds) within++;
+          continue;
+        }
+        if (isDurationBands) {
+          if (duration <= 30) bands.upTo30++;
+          else if (duration <= 60) bands.over30To60++;
+          else if (duration <= 300) bands.over60To300++;
+          else bands.over300++;
+          continue;
+        }
         min = Math.min(min, duration);
         max = Math.max(max, duration);
         // Incremental mean of nonnegative finite durations avoids an overflowing sum.
         average += (duration - average) / measured;
+      }
+      if (isDurationBudget) {
+        res.end(JSON.stringify({
+          demo: true, budgetSeconds, completed, measured, missing: completed - measured,
+          within, exceeded: measured - within,
+          withinRate: measured ? Math.round((within / measured) * 10000) / 100 : null,
+        })); return;
+      }
+      if (isDurationBands) {
+        res.end(JSON.stringify({ demo: true, completed, measured, missing: completed - measured, bands })); return;
       }
       res.end(JSON.stringify({
         demo: true, completed, measured, missing: completed - measured,
