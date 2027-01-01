@@ -200,3 +200,52 @@ test('duration summary compares successful and failed runs without returning ind
     assert.equal((await fetch(base + '?' + query)).status, 400, query);
   }
 });
+
+test('duration budget reports measured compliance without counting missing or running work', async t => {
+  const server = createApp([
+    { id: 1, repository: 'sample/WEB', status: 'success', durationSeconds: 10 },
+    { id: 2, repository: 'sample/web', status: 'success', durationSeconds: 0 },
+    { id: 3, repository: 'sample/web', status: 'failure', durationSeconds: 10.1 },
+    { id: 4, repository: 'sample/web', status: 'failure' },
+    { id: 5, repository: 'sample/web', status: 'running', durationSeconds: 100 },
+    { id: 6, repository: 'sample/other', status: 'success', durationSeconds: 200 },
+  ]).listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = 'http://127.0.0.1:' + server.address().port + '/api/duration-budget';
+  const get = async query => {
+    const response = await fetch(base + '?' + query);
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  assert.deepEqual(await get('seconds=10&repository=%20WEB%20'), {
+    demo: true, budgetSeconds: 10, completed: 4, measured: 3, missing: 1,
+    within: 2, exceeded: 1, withinRate: 66.67,
+  });
+  assert.deepEqual(await get('seconds=0&repository=web&status=success'), {
+    demo: true, budgetSeconds: 0, completed: 2, measured: 2, missing: 0,
+    within: 1, exceeded: 1, withinRate: 50,
+  });
+  assert.deepEqual(await get('seconds=1&repository=unknown'), {
+    demo: true, budgetSeconds: 1, completed: 0, measured: 0, missing: 0,
+    within: 0, exceeded: 0, withinRate: null,
+  });
+});
+
+test('duration budget rejects malformed and ambiguous filters before reporting', async t => {
+  const server = createApp().listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = 'http://127.0.0.1:' + server.address().port + '/api/duration-budget';
+  for (const query of ['', 'seconds=', 'seconds=-1', 'seconds=1.5', 'seconds=01',
+    'seconds=1e3', 'seconds=1%0A', 'seconds=-0', 'seconds=%2B1', 'seconds=9007199254740992', 'seconds=1&seconds=2',
+    'seconds=1&repository=%FF', 'seconds=1&repository=', 'seconds=1&status=running',
+    'seconds=1&status=success&status=failure', 'seconds=1&limit=1']) {
+    const response = await fetch(base + '?' + query);
+    assert.equal(response.status, 400, query);
+    assert.equal(Object.hasOwn(await response.json(), 'completed'), false);
+  }
+  const response = await fetch(base + '?seconds=9007199254740991');
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).within, 2);
+});

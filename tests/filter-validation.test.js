@@ -32,3 +32,29 @@ test('explicit invalid filters do not broaden the list or summary', async t => {
   assert.deepEqual((await empty.json()).pipelines, []);
   assert.equal((await fetch(base + '/health')).status, 200);
 });
+
+test('malformed URI escapes and UTF-8 cannot silently alter pipeline queries', async t => {
+  const server = createApp([
+    { repository: 'demo/ação%', status: 'success' },
+    { repository: 'demo/\uFFFD', status: 'failure' },
+  ]).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  for (const route of ['/api/pipelines', '/api/summary', '/api/durations']) {
+    for (const query of ['repository=%FF', 'repository=%C3', 'repository=%GG',
+      'repository=%', 'repository=%ED%A0%80', 'reposit%FFory=ação']) {
+      const response = await fetch(base + route + '?' + query);
+      assert.equal(response.status, 400, route + '?' + query);
+      assert.deepEqual(await response.json(), { error: 'invalid query encoding' });
+    }
+  }
+  const valid = await fetch(base + '/api/pipelines?repository=' + encodeURIComponent('ação%'));
+  assert.equal(valid.status, 200);
+  assert.equal((await valid.json()).pagination.total, 1);
+  const replacement = await fetch(base + '/api/pipelines?repository=%EF%BF%BD');
+  assert.equal(replacement.status, 200);
+  assert.equal((await replacement.json()).pagination.total, 1);
+  const healthy = await fetch(base + '/health');
+  assert.equal(healthy.status, 200);
+});

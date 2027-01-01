@@ -2,6 +2,16 @@
 
 ## Não publicado
 
+- Distribuição agregada das durações medidas em quatro faixas exclusivas, sem registros individuais e com validação dos filtros.
+
+- Resumo por repositório com totais/estados/taxa de sucesso, ordenação determinística e filtros validados, sem detalhes individuais.
+
+- Respostas da API local, inclusive erros, informam `Cache-Control: no-store`; métodos não suportados informam `Allow: GET` no HTTP 405.
+
+- Consulta de orçamento de duração por limite inclusivo, com contagem de execuções medidas dentro/acima do limite e taxa de conformidade, sem contar medições ausentes como falhas.
+
+- Lista, resumo e durações rejeitam consultas com escapes percentuais ou UTF-8 inválido antes de interpretar os filtros, evitando conversão silenciosa em outro texto.
+
 - Filtro de duração por resultado concluído (sucesso/falha), combinável com repositório, para comparar tempos agregados sem registros individuais.
 
 - Consulta de duração das execuções concluídas com contagens de medições ausentes, mínimo, máximo e média, sem misturar tempos em andamento.
